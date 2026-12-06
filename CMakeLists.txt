@@ -27,6 +27,17 @@ else()
     set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 endif()
 
+# ldp_abst_util (VBIParse) is C++ and needs the C++ standard library, which AVR toolchains don't have.
+# By default, build and install it wherever the C++ standard library is available.
+include(CheckIncludeFileCXX)
+check_include_file_cxx(list LDP_ABST_HAVE_CXX_STDLIB)
+if (LDP_ABST_HAVE_CXX_STDLIB)
+    set(ldp_abst_build_util_default ON)
+else()
+    set(ldp_abst_build_util_default OFF)
+endif()
+option(LDP_ABST_BUILD_UTIL "Build and install ldp_abst_util (the C++ VBIParse library)" ${ldp_abst_build_util_default})
+
 add_subdirectory("src")
 
 configure_file(ldp_abst-config-version.cmake.in ${CMAKE_CURRENT_BINARY_DIR}/ldp_abst-config-version.cmake @ONLY)

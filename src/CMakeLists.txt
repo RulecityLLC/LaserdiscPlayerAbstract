@@ -38,12 +38,19 @@ install(TARGETS ldp_abst EXPORT ldp_abst DESTINATION "${lib_dest}")
 
 #########################################################################################
 
-# AVR builds will not want this (it probably won't even build)
-# the unit tests rely on this library being build so we'd have to decouple that if we are going to use a different variable
-if (BUILD_TESTING)
+# This library is separate because it's written in C++ and the AVR builds can only consume C libraries.
+# LDP_ABST_BUILD_UTIL (see the top-level CMakeLists.txt) turns it off for AVR builds.
+# The unit tests rely on it, so it is always built when BUILD_TESTING is on.
+if (BUILD_TESTING OR LDP_ABST_BUILD_UTIL)
 
-	# This library is separate because it's written in C++ and the AVR builds can only consume C libraries.
-  add_library(ldp_abst_util ${header_path}/VideoStandard.h VBIParse.cpp ${header_path}/VBIParse.h)
+  # headers to be installed
+  set(LDP_ABST_UTIL_PUBLIC_INCLUDE
+		${header_path}/mpo_deleter.h
+		${header_path}/VBIParse.h
+		${header_path}/VideoStandard.h
+		)
+
+  add_library(ldp_abst_util ${LDP_ABST_UTIL_PUBLIC_INCLUDE} VBIParse.cpp)
 
   # So that anything that links to our lib gets the headers for all dependencies
   target_include_directories(ldp_abst_util PUBLIC
@@ -59,5 +66,13 @@ if (BUILD_TESTING)
   if(DEFINED LDP_ABST_UTIL_COMPILE_OPTIONS)
     target_compile_options(ldp_abst_util PRIVATE SHELL:${LDP_ABST_UTIL_COMPILE_OPTIONS})
   endif()
+
+  # VBIParse calls into VBICompact, which is part of ldp_abst
+  target_link_libraries(ldp_abst_util PUBLIC ldp_abst)
+
+  install(FILES ${LDP_ABST_UTIL_PUBLIC_INCLUDE} DESTINATION "${include_dest}/ldp-abst")
+
+  # goes into lib_dest so that Debug/Release is taken into account
+  install(TARGETS ldp_abst_util EXPORT ldp_abst DESTINATION "${lib_dest}")
 
 endif()
